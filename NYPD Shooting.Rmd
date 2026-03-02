@@ -1,0 +1,165 @@
+---
+title: "NYPD Shooting Analysis"
+author: "N Akins"
+date: "2026-02-08"
+output:
+  html_document: default
+  pdf_document: default
+---
+
+## Introduction
+
+This report analyzes NYPD shooting incidents in New York City.  
+The dataset is cleaned, summarized, and visualized to examine trends over time and across boroughs.
+
+---
+
+## Load Packages and Data
+
+```{r load_data, message=FALSE, warning=FALSE}
+
+library(dplyr)
+library(readr)
+library(janitor)
+library(lubridate)
+library(ggplot2)
+library(tidyr)
+library(knitr)
+
+# Read CSV from Downloads
+nypd_shooting <- read_csv(
+  "/Users/nickakins/Downloads/NYPD_Shootings.csv",
+  show_col_types = FALSE
+)
+
+# Clean column names
+nypd_shooting <- nypd_shooting %>%
+  clean_names()
+
+# Convert date and create year/month
+nypd_clean <- nypd_shooting %>%
+  mutate(
+    occur_date = mdy(occur_date),
+    occur_year = year(occur_date),
+    occur_month = month(occur_date)
+  )
+
+# Preview cleaned data
+kable(head(nypd_clean), caption = "First 6 Rows of Cleaned NYPD Shooting Data")
+```
+
+---
+
+## Shootings per Borough by Year
+
+```{r summary_table}
+
+boro_summary <- nypd_clean %>%
+  group_by(occur_year, boro) %>%
+  summarise(incidents = n(), .groups = "drop")
+
+boro_summary_wide <- boro_summary %>%
+  pivot_wider(
+    names_from = boro,
+    values_from = incidents
+  )
+
+kable(boro_summary_wide, caption = "Shootings per Borough by Year")
+```
+
+---
+
+## Line Chart: Borough Trends Over Time
+
+```{r line_chart}
+
+ggplot(boro_summary, aes(x = occur_year, y = incidents, color = boro)) +
+  geom_line(linewidth = 1.2) +
+  geom_point(size = 2) +
+  labs(
+    title = "NYPD Shootings by Borough Over Time",
+    x = "Year",
+    y = "Number of Incidents",
+    color = "Borough"
+  ) +
+  theme_minimal()
+```
+
+---
+
+## Bar Chart: Shootings by Borough per Year
+
+```{r bar_chart}
+
+ggplot(boro_summary, aes(x = factor(occur_year), y = incidents, fill = boro)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(
+    title = "Shootings by Borough per Year",
+    x = "Year",
+    y = "Number of Incidents",
+    fill = "Borough"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+---
+
+## Heatmap: Borough vs Year
+
+```{r heatmap}
+
+ggplot(boro_summary, aes(x = occur_year, y = boro, fill = incidents)) +
+  geom_tile() +
+  scale_fill_viridis_c(option = "plasma") +
+  labs(
+    title = "Heatmap of Shootings by Borough and Year",
+    x = "Year",
+    y = "Borough",
+    fill = "Incidents"
+  ) +
+  theme_minimal()
+```
+
+---
+
+## Linear Trend Analysis
+
+```{r trend_model}
+
+ggplot(boro_summary, aes(x = occur_year, y = incidents, color = boro)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(
+    title = "Linear Trend of NYPD Shootings by Borough",
+    x = "Year",
+    y = "Number of Incidents",
+    color = "Borough"
+  ) +
+  theme_minimal()
+```
+
+---
+
+## Overall Shootings by Borough
+
+```{r overall_borough}
+
+ggplot(nypd_clean, aes(x = boro)) +
+  geom_bar(fill = "steelblue") +
+  labs(
+    title = "Total Number of Shootings by Borough",
+    x = "Borough",
+    y = "Total Incidents"
+  ) +
+  theme_minimal()
+```
+
+---
+
+## Conclusion
+
+This analysis examined NYPD shooting incidents by borough from 2006–2024. Overall, shootings declined steadily through the late 2010s, followed by an increase during 2020–2021, and a partial decline afterward. Brooklyn and the Bronx consistently recorded the highest number of incidents, while Staten Island remained comparatively lower.
+
+The results are descriptive and reflect reported incidents only. Reporting practices and missing demographic information may influence observed patterns.
+)
